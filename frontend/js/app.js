@@ -3,10 +3,14 @@
  *
  * 1. When the page is first launched, every HTML template from views/ is
  *    loaded ONCE (AJAX) and placed into <main id="app"> as a hidden <section>.
- * 2. The URL hash (e.g. #books) decides which section is visible.
- *    Changing the hash only shows/hides sections - no page reload and
- *    no repeated loading of views.
+ * 2. The URL hash decides which section is visible, e.g. #books or #book-details?id=3.
+ *    Changing the hash only shows/hides sections - no page reload.
+ * 3. Every page has an object in Pages (js/pages/*.js):
+ *      init()       - runs once, binds the buttons and forms
+ *      load(params) - runs every time the page is opened, loads the data from the API
  */
+const Pages = {};
+
 const Router = {
   // All pages the application knows about (file name in views/ = route name)
   routes: [
@@ -15,13 +19,17 @@ const Router = {
     "loans", "reviews", "users", "profile"
   ],
 
-  // Pages shown without the navbar/footer
+  // Pages that work without logging in (shown without the navbar/footer)
   publicPages: ["login", "register"],
+
+  // Pages only for admins
+  adminPages: ["users"],
 
   defaultRoute: "dashboard",
 
   init() {
     this.loadAllViews().then(() => {
+      Object.values(Pages).forEach((page) => page.init && page.init());
       $(window).on("hashchange", () => this.showView());
       this.showView();
     });
@@ -42,21 +50,43 @@ const Router = {
     return Promise.all(requests);
   },
 
-  currentRoute() {
-    const route = window.location.hash.replace("#", "");
-    return this.routes.includes(route) ? route : this.defaultRoute;
+  /** "#book-details?id=3" -> { route: "book-details", params: { id: "3" } } */
+  parseHash() {
+    const [name, query] = window.location.hash.replace("#", "").split("?");
+    const route = this.routes.includes(name) ? name : this.defaultRoute;
+    const params = Object.fromEntries(new URLSearchParams(query || ""));
+    return { route, params };
   },
 
   // Show the section for the current hash and hide the others
   showView() {
-    const route = this.currentRoute();
+    const { route, params } = this.parseHash();
     const isPublic = this.publicPages.includes(route);
+
+    // Guards: not logged in -> login page; already logged in -> no login/register page
+    if (!isPublic && !Auth.isLoggedIn()) {
+      window.location.hash = "#login";
+      return;
+    }
+    if (isPublic && Auth.isLoggedIn()) {
+      window.location.hash = "#dashboard";
+      return;
+    }
+    if (this.adminPages.includes(route) && !Auth.isAdmin()) {
+      UI.toast("This page is available only to administrators.", "danger");
+      window.location.hash = "#dashboard";
+      return;
+    }
+
+    // Close a modal that is still open (e.g. the user was sent to the login page while editing)
+    document.querySelectorAll(".modal.show").forEach((modal) => bootstrap.Modal.getInstance(modal).hide());
 
     $(".spa-view").hide();
     $(`#view-${route}`).show();
 
     // Hide navigation on login/register
     $("#main-nav, #main-footer").toggle(!isPublic);
+    Auth.applyRoleUI();
 
     // Highlight the active link in the navbar
     $("#main-nav .nav-link").removeClass("active");
@@ -69,7 +99,19 @@ const Router = {
     }
 
     window.scrollTo(0, 0);
+
+    // Load the page's data from the API
+    if (Pages[route] && Pages[route].load) {
+      Pages[route].load(params);
+    }
   }
 };
 
-$(document).ready(() => Router.init());
+$(document).ready(() => {
+  $("#logout-link").on("click", (event) => {
+    event.preventDefault();
+    Auth.logout();
+    UI.toast("You have been logged out.", "info");
+  });
+  Router.init();
+});

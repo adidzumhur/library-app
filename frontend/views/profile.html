@@ -4,14 +4,16 @@
   <div class="col-lg-5">
     <div class="card card-body">
       <h2 class="h5 mb-3">Personal information</h2>
-      <form id="profile-form">
+      <form id="profile-form" novalidate>
+        <div id="profile-error" class="alert alert-danger d-none" role="alert"></div>
         <div class="row g-2">
-          <div class="col-sm-6 mb-3"><label class="form-label" for="profile-first">First name</label><input class="form-control" id="profile-first" value="Admin"></div>
-          <div class="col-sm-6 mb-3"><label class="form-label" for="profile-last">Last name</label><input class="form-control" id="profile-last" value="User"></div>
+          <div class="col-sm-6 mb-3"><label class="form-label" for="profile-first">First name</label><input class="form-control" id="profile-first" name="first_name" maxlength="50"></div>
+          <div class="col-sm-6 mb-3"><label class="form-label" for="profile-last">Last name</label><input class="form-control" id="profile-last" name="last_name" maxlength="50"></div>
         </div>
-        <div class="mb-3"><label class="form-label" for="profile-email">Email</label><input type="email" class="form-control" id="profile-email" value="admin@booknest.com"></div>
-        <div class="mb-3"><label class="form-label" for="profile-password">New password</label><input type="password" class="form-control" id="profile-password" placeholder="Leave empty to keep current"></div>
-        <button type="button" class="btn btn-primary">Save changes</button>
+        <div class="mb-3"><label class="form-label" for="profile-email">Email</label><input type="email" class="form-control" id="profile-email" name="email" maxlength="100"></div>
+        <div class="mb-3"><label class="form-label" for="profile-password">New password</label><input type="password" class="form-control" id="profile-password" name="password" placeholder="Leave empty to keep current" autocomplete="new-password"></div>
+        <p class="small text-muted">Role: <span id="profile-role"></span> · Member since <span id="profile-since"></span></p>
+        <button type="submit" class="btn btn-primary">Save changes</button>
       </form>
     </div>
   </div>
@@ -22,10 +24,7 @@
       <div class="table-responsive">
         <table class="table mb-0">
           <thead><tr><th>Book</th><th>Due date</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr><td>Sapiens</td><td>05.11.2026</td><td><span class="badge bg-primary">Borrowed</span></td></tr>
-            <tr><td>The Hobbit</td><td>01.10.2026</td><td><span class="badge bg-success">Returned</span></td></tr>
-          </tbody>
+          <tbody id="profile-loans"></tbody>
         </table>
       </div>
     </div>
