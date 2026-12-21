@@ -1,0 +1,14 @@
+RewriteEngine On
+
+# Pass the "Authorization: Bearer <token>" header to PHP.
+# Apache does not give this header to PHP by default, so without this line
+# every protected route would answer 401 even with a valid token.
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+
+# Never serve secrets, logs or dependencies directly
+RewriteRule ^(config|logs|vendor)(/|$) - [F,L]
+
+# Send every request that is not a real file or folder to index.php (FlightPHP router)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php [QSA,L]
